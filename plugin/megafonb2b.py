@@ -7,9 +7,9 @@ icon = '789C73F235636100033320D600620128666450804840E591C1FFFFFFB1E237DF1F32CCBF
 login_url = 'https://b2blk.megafon.ru/dashboard'
 user_selectors = {'chk_lk_page_js': "document.querySelector('form input[type=password]') == null",
                   'chk_login_page_js': "document.querySelector('form input[type=password]') !== null",
-                  'login_clear_js': "document.querySelector('form input[name=username]').value=''",
-                  'login_selector': 'form input[name=username]',
-                  'submit_js': "document.querySelector('button[type=submit]').click()",
+                  'login_clear_js': "document.querySelector('form input[id=\':r1:\']').value=''",
+                  'login_selector': 'form input[id=\':r1:\']',
+                  'submit_js': "Array.from(document.querySelectorAll('button.MuiButtonBase-root')).filter(el=>el.innerText.trim().toLowerCase()=='войти').forEach(el=>el.click());",
                   'pause_press_submit': '5',
                   }
 
