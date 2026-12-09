@@ -389,7 +389,7 @@ operator_link = {
     'p_uminet': 'https://lk.uminet.ru/',
     'p_vscale': 'https://vds.selectel.ru/panel/login/',
     'p_yoomoney': 'https://yoomoney.ru/actions',
-    'p_yota': 'https://my.yota.ru/selfcare/devices',
+    'p_yota': 'https://web.yota.ru/login',
     'p_zadarma': 'https://my.novofon.com/auth/'
 }
 
