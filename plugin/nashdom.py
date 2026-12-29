@@ -8,8 +8,8 @@ import browsercontroller, store, settings
 login_url = 'https://lk.rkc-m.ru/#/login'
 user_selectors = {'chk_lk_page_js': "document.querySelector('.menu__link')!=null",
                   'chk_login_page_js': "document.querySelector('.form-box__form')!=null",
-                  'login_clear_js': "document.querySelector('form input[type=text]').value=''",
-                  'login_selector': 'form input[type=text]',
+                  'login_clear_js': "document.querySelector('form input[type=tel]').value=''",
+                  'login_selector': 'form input[type=tel]',
                   'password_clear_js': "document.querySelector('form input[type=password]').value=''",
                   'password_selector': 'form input[type=password]',
                   'submit_js': "document.querySelector('form button[type=submit]').click()"
