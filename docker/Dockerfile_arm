@@ -1,51 +1,41 @@
 # syntax=docker/dockerfile:1
 
-FROM python:3.9.2-buster
+# Official multi-arch Playwright Python image (supports linux/amd64 and linux/arm64).
+# IMPORTANT: tag version must strictly match playwright== in requirements.txt.
+FROM mcr.microsoft.com/playwright/python:v1.46.0-jammy
 
-# Install Chromium and node.js for arm
-RUN apt-get update && \
-    apt-get install -y \
-    chromium=89.0.4389.114-1~deb10u1 \
-    nodejs=10.24.0~dfsg-1~deb10u3
+WORKDIR /mbstandalone
 
-WORKDIR /app
-
-# docker build --tag mbplugin:1.00.03 mbplugin/docker --build-arg UID=$(id -u) --build-arg GID=$(id -g) --build-arg UNAME=$(whoami) 
+# docker build --tag mbplugin:1.00.94 mbplugin/docker --build-arg UID=$(id -u) --build-arg GID=$(id -g) --build-arg UNAME=$(whoami)
 ARG UNAME=testuser
 ARG UID=1000
 ARG GID=1000
 ENV UNAME=$UNAME
 ENV UID=$UID
 ENV GID=$GID
-#RUN usermod -u $UID node && groupmod -g $GID node
-#RUN groupadd --gid 2000 node && useradd --uid 2000 --gid node --shell /bin/bash --create-home node
-RUN groupadd -f --gid $GID $UNAME && useradd --uid $UID --gid $UNAME --shell /bin/bash --create-home $UNAME
 
-RUN pip install --upgrade pip
+# Create host user/group if numeric UID/GID do not already exist in the base image
+# (Ubuntu jammy Playwright image already has pwuser with UID/GID 1000; macOS often uses GID 20 = dialout).
+RUN set -eux; \
+    if ! getent group "$GID" >/dev/null; then \
+        groupadd --gid "$GID" "$UNAME" 2>/dev/null || groupadd --gid "$GID" "mbuser_${GID}"; \
+    fi; \
+    if ! getent passwd "$UID" >/dev/null; then \
+        useradd --uid "$UID" --gid "$GID" --shell /bin/bash --create-home "$UNAME" 2>/dev/null || \
+        useradd --uid "$UID" --gid "$GID" --shell /bin/bash --create-home "mbuser_${UID}"; \
+    fi
 
-# Download playwright for linux x86_64, rename it so that it can be installed on arm and install
-RUN wget https://files.pythonhosted.org/packages/75/4f/0a410deb48a0ff93107884a6cf06bbdbc97571f41b49e06cf7673c192264/playwright-1.46.0-py3-none-manylinux1_x86_64.whl && \
-    mv playwright-1.46.0-py3-none-manylinux1_x86_64.whl playwright-1.46.0-py3-none-any.whl && \
-    pip install playwright-1.46.0-py3-none-any.whl
+COPY requirements.txt requirements.txt
 
-# replace the node binary provided by playwright with a symlink to the version we just installed.
-RUN rm /usr/local/lib/python3.9/site-packages/playwright/driver/node && \
-    ln -s /usr/bin/node /usr/local/lib/python3.9/site-packages/playwright/driver/node
-
-# create the hierarchy expected by playwright to find chrome
-RUN mkdir -p /app/pw-browser/chromium-907428/chrome-linux
-# Add a symlink to the chromium binary we just installed.
-RUN ln -s /usr/bin/chromium /app/pw-browser/chromium-907428/chrome-linux/chrome
-# ask playwright to search chrome in this folder
-ENV PLAYWRIGHT_BROWSERS_PATH=/app/pw-browser
-
-WORKDIR /mbstandalone
-
-COPY requirements_arm.txt requirements.txt
-RUN pip install -r requirements.txt
-
-EXPOSE 19777
-
-# Use for calling from mbp with just command to execute
-#ENTRYPOINT [ "python", "mbplugin/plugin/util.py" ]
-#CMD [ "version -v" ]
+# psutil==5.9.8 has no prebuilt manylinux aarch64 wheel on PyPI, so install temporary build tools on arm64 only.
+RUN set -eux; \
+    build_deps=""; \
+    if [ "$(uname -m)" = "aarch64" ]; then \
+        build_deps="gcc python3-dev"; \
+        apt-get update && apt-get install -y --no-install-recommends $build_deps; \
+    fi; \
+    pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt; \
+    if [ -n "$build_deps" ]; then \
+        apt-get purge -y --auto-remove $build_deps && rm -rf /var/lib/apt/lists/*; \
+    fi
